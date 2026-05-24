@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>YT Shorts Viral Finder</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap');
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{width:320px;background:#09090f;color:#eee;font-family:'Inter',sans-serif;font-size:13px}
+
+    .header{background:linear-gradient(135deg,#e50000,#8b0000);padding:14px 18px 12px;position:relative;overflow:hidden}
+    .header::after{content:'';position:absolute;top:-25px;right:-25px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.07)}
+    .tag{display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.35);border-radius:3px;padding:2px 8px;font-size:9px;font-family:'Space Mono',monospace;margin-bottom:6px;letter-spacing:1.5px}
+    .header h1{font-family:'Space Mono',monospace;font-size:14px;font-weight:700;line-height:1.3}
+    .header p{font-size:9px;opacity:.6;margin-top:3px;font-family:'Space Mono',monospace}
+
+    .stats-row{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#1a1a26}
+    .stat{background:#0d0d18;padding:10px 0;text-align:center}
+    .stat-num{font-family:'Space Mono',monospace;font-size:22px;font-weight:700;line-height:1}
+    .stat-num.g{color:#22c55e} .stat-num.r{color:#ef4444}
+    .stat-label{font-size:8px;color:#444;font-family:'Space Mono',monospace;margin-top:3px;letter-spacing:1px}
+
+    /* ROW UTIL */
+    .row{padding:11px 16px;border-bottom:1px solid #111120;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0d0d18}
+    .row-label{font-family:'Space Mono',monospace;font-size:10px;color:#888}
+    .row-label span{display:block;font-size:8px;color:#333;margin-top:2px;font-weight:400}
+
+    /* TOGGLE */
+    .toggle{position:relative;width:48px;height:26px;flex-shrink:0}
+    .toggle input{opacity:0;width:0;height:0}
+    .slider{position:absolute;inset:0;background:#1e1e2e;border-radius:26px;cursor:pointer;transition:.3s;border:1px solid #2a2a3a}
+    .slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:#555;border-radius:50%;transition:.3s}
+    input:checked+.slider{background:#22c55e;border-color:#22c55e}
+    input:checked+.slider:before{transform:translateX(22px);background:#fff}
+
+    /* ROBLOX SECTION */
+    .roblox-row{padding:11px 16px;border-bottom:1px solid #111120;background:#120808}
+    .roblox-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+    .roblox-title{font-family:'Space Mono',monospace;font-size:10px;color:#ff4444;display:flex;align-items:center;gap:6px}
+    .roblox-val{font-family:'Space Mono',monospace;font-size:14px;font-weight:700;color:#ff6666}
+    input[type=range]{width:100%;accent-color:#e50000;height:4px;cursor:pointer}
+    .roblox-hint{font-size:9px;color:#333;font-family:'Space Mono',monospace;margin-top:5px}
+
+    /* API KEY */
+    .api-section{background:#0d0d18;border-bottom:1px solid #111120;padding:11px 16px}
+    .section-label{font-family:'Space Mono',monospace;font-size:8px;color:#555;letter-spacing:2px;margin-bottom:7px;display:flex;align-items:center;gap:8px}
+    .api-row{display:flex;gap:6px}
+    .api-input{flex:1;background:#080812;border:1px solid #1a1a2a;border-radius:4px;padding:7px 10px;color:#fff;font-family:'Space Mono',monospace;font-size:10px;outline:none}
+    .api-input:focus{border-color:#e50000}
+    .api-input::placeholder{color:#1a1a2a}
+    .btn-save{background:#e50000;border:none;border-radius:4px;padding:7px 11px;color:#fff;font-family:'Space Mono',monospace;font-size:10px;font-weight:700;cursor:pointer}
+    .btn-save:hover{background:#b30000}
+    .key-ok{color:#22c55e;font-size:8px;font-family:'Space Mono',monospace}
+    .key-no{color:#ef4444;font-size:8px;font-family:'Space Mono',monospace}
+
+    /* SAVED CHANNELS */
+    .saved-section{border-bottom:1px solid #111120}
+    .saved-header{padding:10px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;background:#0d0d18}
+    .saved-title{font-family:'Space Mono',monospace;font-size:9px;color:#888;letter-spacing:1px}
+    .saved-count{background:#22c55e;color:#000;border-radius:10px;padding:1px 7px;font-size:9px;font-family:'Space Mono',monospace;font-weight:700}
+    .saved-list{max-height:0;overflow:hidden;transition:max-height .3s ease}
+    .saved-list.open{max-height:180px;overflow-y:auto}
+    .channel-item{display:flex;align-items:center;gap:8px;padding:7px 16px;border-top:1px solid #0d0d18;background:#090912}
+    .channel-item:hover{background:#0f0f1e}
+    .ch-info{flex:1;min-width:0}
+    .ch-name{font-size:11px;font-weight:600;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ch-meta{font-size:9px;color:#333;font-family:'Space Mono',monospace;margin-top:1px}
+    .ch-link{color:#444;text-decoration:none;font-size:14px;flex-shrink:0}
+    .ch-link:hover{color:#e50000}
+    .empty-msg{padding:12px 16px;font-size:10px;color:#222;font-family:'Space Mono',monospace;text-align:center;background:#090912}
+    .copy-row{padding:8px 16px;border-top:1px solid #0d0d18;background:#090912}
+    .btn-copy{width:100%;background:#0f0f1e;border:1px solid #1a1a2e;border-radius:4px;padding:7px;color:#555;font-family:'Space Mono',monospace;font-size:10px;cursor:pointer}
+    .btn-copy:hover{background:#141428;color:#aaa}
+
+    /* ACTIONS */
+    .actions{padding:11px 16px;display:flex;flex-direction:column;gap:7px}
+    .btn{width:100%;border:none;border-radius:5px;padding:9px 14px;font-family:'Space Mono',monospace;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .15s}
+    .btn-primary{background:linear-gradient(135deg,#e50000,#b30000);color:#fff}
+    .btn-primary:hover{filter:brightness(1.1);transform:translateY(-1px)}
+    .btn-secondary{background:#0f0f1e;color:#444;border:1px solid #1a1a2e}
+    .btn-secondary:hover{background:#141428;color:#aaa}
+
+    .status{margin:0 16px 10px;padding:7px 11px;border-radius:5px;font-size:10px;font-family:'Space Mono',monospace;display:none;line-height:1.5}
+    .status.success{background:#052e16;color:#22c55e;border:1px solid #14532d;display:block}
+    .status.error{background:#2d0d0d;color:#ef4444;border:1px solid #450a0a;display:block}
+    .status.info{background:#0d1020;color:#818cf8;border:1px solid #1e2060;display:block}
+
+    .footer{padding:8px 16px 12px;border-top:1px solid #0f0f1e;display:flex;align-items:center;justify-content:space-between}
+    .inc{display:flex;align-items:center;gap:5px;font-size:8px;font-family:'Space Mono',monospace;color:#222}
+    .dot-live{width:5px;height:5px;border-radius:50%;background:#22c55e;animation:pulse 2s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+    .lang{font-size:8px;font-family:'Space Mono',monospace;color:#1a1a2a}
+
+    ::-webkit-scrollbar{width:4px}
+    ::-webkit-scrollbar-track{background:#0d0d18}
+    ::-webkit-scrollbar-thumb{background:#1e1e2e;border-radius:4px}
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="tag">⚡ AUTO-SCROLL + SAVE</div>
+  <h1>Viral Shorts Finder</h1>
+  <p>Filters · saves viral channels · trains algorithm</p>
+</div>
+
+<div class="stats-row">
+  <div class="stat"><div class="stat-num g" id="passCount">0</div><div class="stat-label">FOUND</div></div>
+  <div class="stat"><div class="stat-num r" id="skipCount">0</div><div class="stat-label">SKIPPED</div></div>
+</div>
+
+<div class="row">
+  <div class="row-label">AUTO-SCROLL <span>Swipes automatically to next Short</span></div>
+  <label class="toggle"><input type="checkbox" id="autoToggle" checked/><span class="slider"></span></label>
+</div>
+
+<div class="roblox-row">
+  <div class="roblox-header">
+    <div class="roblox-title">🎮 ROBLOX WATCH TIME</div>
+    <div class="roblox-val"><span id="robloxVal">8</span>s</div>
+  </div>
+  <input type="range" id="robloxSlider" min="3" max="30" value="8" step="1"/>
+  <div class="roblox-hint">Stays on Roblox Shorts for this many seconds → trains the algorithm</div>
+</div>
+
+<div class="api-section">
+  <div class="section-label">API KEY <span id="keyStatus"></span></div>
+  <div class="api-row">
+    <input class="api-input" id="apiKeyInput" type="password" placeholder="AIzaSy..."/>
+    <button class="btn-save" id="btnSaveKey">SAVE</button>
+  </div>
+</div>
+
+<div class="saved-section">
+  <div class="saved-header" id="savedHeader">
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="saved-title">SAVED CHANNELS</span>
+      <span class="saved-count" id="savedCount">0</span>
+    </div>
+    <span style="font-size:10px;color:#444;font-family:'Space Mono',monospace" id="savedArrow">▼</span>
+  </div>
+  <div class="saved-list" id="savedList">
+    <div class="empty-msg" id="emptyMsg">No viral channels found yet.</div>
+  </div>
+  <div class="copy-row" id="copyRow" style="display:none">
+    <button class="btn-copy" id="btnCopyAll">📋 Copy all channel names</button>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="btn btn-primary" id="btnRefresh">🔄 &nbsp;Clear Cookies &amp; Open Shorts</button>
+  <button class="btn btn-secondary" id="btnClear">🗑 &nbsp;Clear Cookies &amp; Reload</button>
+</div>
+
+<div class="status" id="status"></div>
+
+<div class="footer">
+  <div class="inc"><span class="dot-live"></span>INCOGNITO READY</div>
+  <div class="lang">🌐 EN · 🇺🇸 US</div>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>

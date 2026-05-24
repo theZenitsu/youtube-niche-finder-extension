@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Shorts Viral Finder",
+  "version": "4.0",
+  "description": "Auto-skips Shorts from channels that don't meet: <30 videos, >10M views, <2 months old.",
+  "permissions": ["cookies", "tabs", "storage", "scripting"],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://www.googleapis.com/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/shorts*"],
+      "js": ["content.js"],
+      "run_at": "document_end",
+      "all_frames": false
+    }
+  ],
+  "incognito": "spanning"
+}
